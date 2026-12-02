@@ -780,13 +780,29 @@ function formatPhone(number) {
 }
 
 /* نصوص الصفحة الرئيسية + شريط الإعلان + عرض الأسعار (من إعدادات الأدمن). النص الفاضي = بيفضل الأصلي. */
+const originalSiteText = {};
+let originalHeroTitle;
 function applySiteTexts() {
-  const set = (sel, text) => { const el = document.querySelector(sel); if (el && text) el.textContent = text; };
-  set(".hero .kicker", SITE_TEXT.hero_kicker);
+  const set = (key, sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    if (!(key in originalSiteText)) originalSiteText[key] = el.textContent;
+    el.textContent = SITE_TEXT[key] || originalSiteText[key];
+  };
+  set("hero_kicker", ".hero .kicker");
   const h1 = document.querySelector(".hero-copy h1");
-  if (h1 && SITE_TEXT.hero_title) { h1.textContent = SITE_TEXT.hero_title; h1.style.whiteSpace = "pre-line"; }
-  set(".hero-description", SITE_TEXT.hero_text);
-  set(".footer-copy p", SITE_TEXT.footer_text);
+  if (h1) {
+    if (originalHeroTitle === undefined) originalHeroTitle = h1.innerHTML;
+    if (SITE_TEXT.hero_title) {
+      h1.textContent = SITE_TEXT.hero_title;
+      h1.style.whiteSpace = "pre-line";
+    } else {
+      h1.innerHTML = originalHeroTitle;
+      h1.style.removeProperty("white-space");
+    }
+  }
+  set("hero_text", ".hero-description");
+  set("footer_text", ".footer-copy p");
   const banner = document.getElementById("siteBanner");
   if (banner) { banner.textContent = SITE_TEXT.banner_text || ""; banner.hidden = !SITE_TEXT.banner_text; }
   document.documentElement.dataset.prices = SHOW_PRICES ? "on" : "off";
@@ -873,16 +889,38 @@ applyFilter();
 updateCatalogSummary();
 initDeepLink();
 
-/* تحديث الكتالوج من قاعدة البيانات */
-loadRemoteCatalog().then(({ products }) => {
-  SHIELDS = products;
-  updateCatalogView();
-}).catch((err) => console.warn("تعذر تحميل الكتالوج من الخادم:", err.message));
+/* مزامنة تغييرات لوحة الإدارة تلقائيًا للزوار والصفحات المفتوحة. */
+let liveRefreshInProgress = false;
+let lastCatalogSnapshot = null;
+async function refreshLiveContent() {
+  if (liveRefreshInProgress || document.hidden) return;
+  liveRefreshInProgress = true;
+  try {
+    const { cats, products } = await loadRemoteCatalog();
+    const snapshot = JSON.stringify({ cats, products });
+    if (snapshot !== lastCatalogSnapshot) {
+      lastCatalogSnapshot = snapshot;
+      SHIELDS = products;
+      updateCatalogView();
+    }
+  } catch (err) {
+    console.warn("تعذر تحديث الكتالوج من الخادم:", err.message);
+  }
+  try {
+    const settings = await loadSettings();
+    if (applySettingsObject(settings)) refreshContactLinks();
+  } catch (err) {
+    console.warn("تعذر تحديث إعدادات الموقع من الخادم:", err.message);
+  } finally {
+    liveRefreshInProgress = false;
+  }
+}
 
-/* تحديث الاسم والرقم من لوحة الإدارة */
-loadSettings().then((settings) => {
-  if (applySettingsObject(settings)) refreshContactLinks();
-}).catch(() => {});
+refreshLiveContent();
+setInterval(refreshLiveContent, 5000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshLiveContent();
+});
 
 /* ---------- page loader ---------- */
 (function initPageLoader() {

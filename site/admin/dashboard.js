@@ -597,7 +597,7 @@
     try {
       await api("/rest/v1/site_settings?on_conflict=key", { method: "POST", body: [{ key: "contact_name", value: name }, { key: "whatsapp_number", value: phone }], headers: { Prefer: "resolution=merge-duplicates,return=minimal" } });
       $("sPhone").value = formatPhone(phone); previewSettings();
-      smsg("اتحفظ. الموقع هيعرض الاسم والرقم الجداد خلال لحظات (وبيتحدّث عند أي زائر بعد أول تحميل).");
+      smsg("اتحفظ. الموقع هيعرض الاسم والرقم الجداد تلقائيًا خلال ثوانٍ.");
     } catch (err) { smsg(friendly(err), "err"); }
     btn.disabled = false;
   });

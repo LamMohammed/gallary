@@ -43,7 +43,7 @@
     try {
       await A().api("/rest/v1/site_settings?on_conflict=key", { method: "POST", body, headers: { Prefer: "resolution=merge-duplicates,return=minimal" } });
       if (resetTexts) Object.keys(FIELD).forEach((k) => { $(FIELD[k]).value = ""; });
-      say(resetTexts ? "رجعت النصوص الأصلية. الموقع بيتحدّث عند أي زائر خلال لحظات." : "اتحفظ. الموقع بيعرض التغيير عند أي زائر خلال لحظات.");
+      say(resetTexts ? "رجعت النصوص الأصلية. الموقع بيتحدّث تلقائيًا خلال ثوانٍ." : "اتحفظ. الموقع بيعرض التغيير تلقائيًا خلال ثوانٍ.");
     } catch (err) {
       say(/site_settings_valid|violates|check constraint/i.test(err.message) ? "شغّل database/010_site_controls.sql في Supabase (SQL Editor) الأول، وبعدين جرّب تاني." : A().friendly(err), "err");
     }
